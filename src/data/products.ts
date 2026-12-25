@@ -153,7 +153,7 @@ export const products: Product[] = [
   },
   {
     "slug": "refined-glyceriene",
-    "name": "Refined Glyceriene",
+    "name": "Refined Glycerine (Industrial Grade)",
     "casNumber": "56-81-5",
     "formula": "C3H8O3",
     "category": "Soaps and Detergent",
@@ -163,7 +163,7 @@ export const products: Product[] = [
       "Industrial"
     ],
     "status": "Available",
-    "description": "Refined Glyceriene is a premium chemical product supplied by Paras Chem India for the Soaps and Detergent.",
+    "description": "Refined Glycerine (Industrial Grade) is a premium chemical product supplied by Paras Chem India for the Soaps and Detergent.",
     "specifications": [],
     "applications": [],
     "icon": "cleaning_services"
@@ -323,7 +323,7 @@ export const products: Product[] = [
   },
   {
     "slug": "sodium-glucomate",
-    "name": "Sodium Glucomate",
+    "name": "Sodium Gluconate",
     "casNumber": "527-07-1",
     "formula": "C6H11NaO7",
     "category": "Textile Industry",
@@ -333,7 +333,7 @@ export const products: Product[] = [
       "Industrial"
     ],
     "status": "Available",
-    "description": "Sodium Glucomate is a premium chemical product supplied by Paras Chem India for the Textile Industry.",
+    "description": "Sodium Gluconate is a premium chemical product supplied by Paras Chem India for the Textile Industry.",
     "specifications": [],
     "applications": [],
     "icon": "styler"
@@ -510,7 +510,7 @@ export const products: Product[] = [
   },
   {
     "slug": "proplene-glycol",
-    "name": "Proplene Glycol",
+    "name": "Propylene Glycol",
     "casNumber": "57-55-6",
     "formula": "C3H8O2",
     "category": "Oil Field",
@@ -520,7 +520,7 @@ export const products: Product[] = [
       "Industrial"
     ],
     "status": "Available",
-    "description": "Proplene Glycol is a premium chemical product supplied by Paras Chem India for the Oil Field.",
+    "description": "Propylene Glycol is a premium chemical product supplied by Paras Chem India for the Oil Field.",
     "specifications": [],
     "applications": [],
     "icon": "oil_barrel"
@@ -612,17 +612,17 @@ export const products: Product[] = [
   },
   {
     "slug": "refined-glycerine",
-    "name": "Refined Glycerine",
+    "name": "Refined Glycerine (IP/USP Grade)",
     "casNumber": "56-81-5",
     "formula": "C3H8O3",
     "category": "Pharma Industry",
     "categorySlug": "pharma-industry",
     "purity": "Standard",
     "grades": [
-      "Industrial"
+      "IP/USP"
     ],
     "status": "Available",
-    "description": "Refined Glycerine is a premium chemical product supplied by Paras Chem India for the Pharma Industry.",
+    "description": "Refined Glycerine (IP/USP Grade) is a premium chemical product supplied by Paras Chem India for the Pharma Industry.",
     "specifications": [],
     "applications": [],
     "icon": "medication"
@@ -680,7 +680,7 @@ export const products: Product[] = [
   },
   {
     "slug": "tetra-hydrofuren-thf",
-    "name": "Tetra Hydrofuren (THF)",
+    "name": "Tetrahydrofuran (THF)",
     "casNumber": "109-99-9",
     "formula": "C4H8O",
     "category": "Pharma Industry",
@@ -690,14 +690,14 @@ export const products: Product[] = [
       "Industrial"
     ],
     "status": "Available",
-    "description": "Tetra Hydrofuren (THF) is a premium chemical product supplied by Paras Chem India for the Pharma Industry.",
+    "description": "Tetrahydrofuran (THF) is a premium chemical product supplied by Paras Chem India for the Pharma Industry.",
     "specifications": [],
     "applications": [],
     "icon": "medication"
   },
   {
     "slug": "paraformaldehde-96",
-    "name": "Paraformaldehde 96%",
+    "name": "Paraformaldehyde 96%",
     "casNumber": "30525-89-4",
     "formula": "(CH2O)n",
     "category": "Pharma Industry",
@@ -707,7 +707,7 @@ export const products: Product[] = [
       "Industrial"
     ],
     "status": "Available",
-    "description": "Paraformaldehde 96% is a premium chemical product supplied by Paras Chem India for the Pharma Industry.",
+    "description": "Paraformaldehyde 96% is a premium chemical product supplied by Paras Chem India for the Pharma Industry.",
     "specifications": [],
     "applications": [],
     "icon": "medication"
@@ -969,7 +969,7 @@ export const products: Product[] = [
   },
   {
     "slug": "sodium-bicromate",
-    "name": "Sodium Bicromate",
+    "name": "Sodium Bichromate",
     "casNumber": "10588-01-9",
     "formula": "Na2Cr2O7·2H2O",
     "category": "Other Items",
@@ -979,7 +979,7 @@ export const products: Product[] = [
       "Industrial"
     ],
     "status": "Available",
-    "description": "Sodium Bicromate is a premium chemical product supplied by Paras Chem India for the Other Items.",
+    "description": "Sodium Bichromate is a premium chemical product supplied by Paras Chem India for the Other Items.",
     "specifications": [],
     "applications": [],
     "icon": "science"
@@ -1568,44 +1568,37 @@ export const categories = [
   {
     "slug": "soaps-and-detergent",
     "name": "Soaps and Detergent",
-    "icon": "cleaning_services",
-    "count": 10
+    "icon": "cleaning_services"
   },
   {
     "slug": "textile-industry",
     "name": "Textile Industry",
-    "icon": "styler",
-    "count": 9
+    "icon": "styler"
   },
   {
     "slug": "food-industry",
     "name": "Food Industry",
-    "icon": "restaurant",
-    "count": 5
+    "icon": "restaurant"
   },
   {
     "slug": "oil-field",
     "name": "Oil Field",
-    "icon": "oil_barrel",
-    "count": 6
+    "icon": "oil_barrel"
   },
   {
     "slug": "plastic-industry",
     "name": "Plastic Industry",
-    "icon": "category",
-    "count": 4
+    "icon": "category"
   },
   {
     "slug": "pharma-industry",
     "name": "Pharma Industry",
-    "icon": "medication",
-    "count": 14
+    "icon": "medication"
   },
   {
     "slug": "other-items",
     "name": "Other Items",
-    "icon": "science",
-    "count": 45
+    "icon": "science"
   }
 ];
 

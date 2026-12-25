@@ -57,13 +57,13 @@ function AnimatedNumber({ value, suffix = '', label }: { value: number; suffix?:
   );
 }
 
-export default function TrustStrip() {
+export default function TrustStrip({ productCount, industryCount }: { productCount: number; industryCount: number }) {
   return (
     <section className="bg-surface-container-lowest border-b border-border-subtle py-8">
       <div className="max-w-container-max mx-auto px-4 md:px-margin-page grid grid-cols-2 md:grid-cols-4 gap-8 divide-x divide-border-subtle">
         <AnimatedNumber value={27} suffix="+" label="Years of Experience" />
-        <AnimatedNumber value={100} suffix="+" label="Chemical Products" />
-        <AnimatedNumber value={7} suffix="+" label="Industries Served" />
+        <AnimatedNumber value={productCount} label="Chemical Products" />
+        <AnimatedNumber value={industryCount} label="Industries Served" />
         <div className="text-center px-4 flex flex-col justify-center">
           <div className="font-display text-headline-lg text-industrial-blue mb-1">ISO & MSME</div>
           <div className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">

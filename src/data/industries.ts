@@ -52,8 +52,8 @@ export const industries: Industry[] = [
       { name: 'Acid Slurry', application: 'Surfactant', productSlug: 'acid-slurry' },
       { name: 'Caustic Soda Flakes', application: 'Neutralizer', productSlug: 'caustic-soda-flakes' },
       { name: 'Soda Ash', application: 'Builder', productSlug: 'soda-ash' },
-      { name: 'LABSA', application: 'Surfactant', productSlug: 'labsa' },
-      { name: 'SLES', application: 'Foaming Agent', productSlug: 'sles' },
+      { name: 'LABSA', application: 'Surfactant', productSlug: 'acid-slurry' },
+      { name: 'SLES', application: 'Foaming Agent', productSlug: 'sodium-lauryl-ether-sulphates-s-l-e-s' },
     ],
   },
   {
@@ -81,11 +81,11 @@ export const industries: Industry[] = [
       }
     ],
     chemicals: [
-      { name: 'Caustic Soda Flakes', application: 'Mercerizing', productSlug: 'caustic-soda-flakes-textile' },
+      { name: 'Caustic Soda Flakes', application: 'Mercerizing', productSlug: 'caustic-soda-flakes' },
       { name: 'Acetic Acid', application: 'pH Adjustment', productSlug: 'acetic-acid' },
-      { name: 'Hydrogen Peroxide', application: 'Bleaching', productSlug: 'hydrogen-peroxide-textile' },
-      { name: 'Optical Brightening Agent', application: 'Whitening', productSlug: 'optical-brightening-agent' },
-      { name: 'Sodium Hydrosulphite', application: 'Reducing Agent', productSlug: 'sodium-hydrosulphite' },
+      { name: 'Hydrogen Peroxide', application: 'Bleaching', productSlug: 'hydrogen-peroxide' },
+      { name: 'Optical Brightening Agent', application: 'Whitening', productSlug: 'megawhite-2b-tinopol' },
+      { name: 'Sodium Hydrosulphite', application: 'Reducing Agent' },
     ],
   },
   {
@@ -116,7 +116,7 @@ export const industries: Industry[] = [
       { name: 'Citric Acid', application: 'Acidulant', productSlug: 'citric-acid' },
       { name: 'Phosphoric Acid', application: 'pH Control', productSlug: 'phosphoric-acid' },
       { name: 'Sodium Bi Carbonate', application: 'Leavening Agent', productSlug: 'sodium-bi-carbonate' },
-      { name: 'Potassium Sorbate', application: 'Preservative', productSlug: 'potassium-sorbate' },
+      { name: 'Potassium Sorbate', application: 'Preservative' },
       { name: 'Sodium Benzoate', application: 'Preservative', productSlug: 'sodium-benzoate' },
     ],
   },
@@ -146,9 +146,9 @@ export const industries: Industry[] = [
     ],
     chemicals: [
       { name: 'Calcium Chloride', application: 'Completion Fluid', productSlug: 'calcium-chloride' },
-      { name: 'Barite', application: 'Weighting Agent', productSlug: 'barite' },
-      { name: 'Bentonite', application: 'Viscosifier', productSlug: 'bentonite' },
-      { name: 'Xanthan Gum', application: 'Rheology Modifier', productSlug: 'xanthan-gum' },
+      { name: 'Barite', application: 'Weighting Agent' },
+      { name: 'Bentonite', application: 'Viscosifier' },
+      { name: 'Xanthan Gum', application: 'Rheology Modifier' },
     ],
   },
   {
@@ -177,7 +177,7 @@ export const industries: Industry[] = [
     ],
     chemicals: [
       { name: 'Calcium Carbonate', application: 'Filler', productSlug: 'calcium-carbonate' },
-      { name: 'Zinc Stearate', application: 'Lubricant', productSlug: 'zinc-stearate' },
+      { name: 'Zinc Stearate', application: 'Lubricant' },
       { name: 'Stearic Acid', application: 'Processing Aid', productSlug: 'stearic-acid' },
       { name: 'Titanium Dioxide', application: 'White Pigment', productSlug: 'titanium-dioxide' },
     ],
@@ -207,11 +207,11 @@ export const industries: Industry[] = [
       }
     ],
     chemicals: [
-      { name: 'Isopropyl Alcohol', application: 'Solvent', productSlug: 'isopropyl-alcohol' },
-      { name: 'Citric Acid', application: 'Buffer', productSlug: 'citric-acid-pharma' },
-      { name: 'Talc', application: 'Glidant', productSlug: 'talc' },
-      { name: 'Magnesium Stearate', application: 'Lubricant', productSlug: 'magnesium-stearate' },
-      { name: 'Povidone', application: 'Binder', productSlug: 'povidone' },
+      { name: 'Isopropyl Alcohol', application: 'Solvent', productSlug: 'iso-propyl-alcohol' },
+      { name: 'Citric Acid', application: 'Buffer', productSlug: 'citric-acid' },
+      { name: 'Talc', application: 'Glidant' },
+      { name: 'Magnesium Stearate', application: 'Lubricant' },
+      { name: 'Povidone', application: 'Binder' },
     ],
   },
   {
@@ -220,7 +220,6 @@ export const industries: Industry[] = [
     icon: 'science',
     description: 'A diverse portfolio of general-purpose industrial chemicals for multiple manufacturing sectors.',
     heroDescription: 'Providing a broad spectrum of essential chemical commodities, water treatment solutions, and specialty compounds that cater to general industrial applications and diverse manufacturing needs.',
-    image: '/industrial-plant.jpg',
     applications: [
       {
         icon: 'precision_manufacturing',
@@ -241,8 +240,8 @@ export const industries: Industry[] = [
     chemicals: [
       { name: 'Potassium Permanganate', application: 'Oxidizing Agent', productSlug: 'potassium-permanganate' },
       { name: 'Ferric Chloride', application: 'Coagulant', productSlug: 'ferric-chloride' },
-      { name: 'Alum', application: 'Flocculant', productSlug: 'alum' },
-      { name: 'Poly Aluminium Chloride', application: 'Water Treatment', productSlug: 'poly-aluminium-chloride' },
+      { name: 'Alum', application: 'Flocculant' },
+      { name: 'Poly Aluminium Chloride', application: 'Water Treatment' },
       { name: 'Bleaching Powder', application: 'Disinfectant', productSlug: 'bleaching-powder' },
     ],
   }

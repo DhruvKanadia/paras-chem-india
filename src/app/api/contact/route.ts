@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { DELIVERY_FAILED_MESSAGE } from '@/data/contact';
 
 // In-memory rate limiter: IP -> array of submission timestamps
 const rateLimitMap = new Map<string, number[]>();
@@ -12,31 +13,19 @@ function checkRateLimit(ip: string): boolean {
   if (timestamps.length >= MAX_REQUESTS_PER_WINDOW) {
     return true; // Rate limit exceeded
   }
+  // Forget old visitors so the list cannot grow without limit.
+  if (rateLimitMap.size > 5000) rateLimitMap.clear();
   timestamps.push(now);
   rateLimitMap.set(ip, timestamps);
   return false;
 }
 
-// Heuristic to detect automated bot spam like "fKtZcjRrBsOdRxmdlt" or "QVfzYtDvwRylimWZEFxY"
+// Heuristic for random strings: one long token with 5+ consonants in a row.
+// Only used to flag a message, never to drop it.
 function isBotGibberish(text: string): boolean {
   if (!text) return false;
   const clean = text.trim();
-
-  // Single token of random mixed-case alphanumeric string without spaces
-  if (clean.length >= 10 && !clean.includes(' ')) {
-    const internalCaps = (clean.slice(1).match(/[A-Z]/g) || []).length;
-    if (internalCaps >= 3) return true;
-    // 5+ consecutive consonants
-    if (/[bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ]{5,}/.test(clean)) return true;
-  }
-
-  // Very short messages with high entropy
-  if (clean.length >= 8 && clean.length <= 30 && /^[a-zA-Z0-9]+$/.test(clean) && !clean.includes(' ')) {
-    const internalCaps = (clean.slice(1).match(/[A-Z]/g) || []).length;
-    if (internalCaps >= 2) return true;
-  }
-
-  return false;
+  return clean.length >= 10 && !clean.includes(' ') && /[bcdfghjklmnpqrstvwxyz]{5,}/i.test(clean);
 }
 
 // Disposable email domain blocklist
@@ -62,33 +51,35 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#039;');
 }
 
+// Visitors can post anything, so accept only text and cap its length.
+function text(value: unknown, max = 200): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { name, company, email, phone, message, website, _time } = body;
-
-    // 1. Honeypot check: If hidden 'website' field is filled, silently discard (bot detected)
-    if (website && typeof website === 'string' && website.trim().length > 0) {
-      console.warn('Spam bot trapped by honeypot field. Discarding silently.');
-      return NextResponse.json(
-        { success: true, message: 'Enquiry submitted successfully. We will be in touch soon!' },
-        { status: 200 }
-      );
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, error: 'Invalid request.' }, { status: 400 });
     }
+    const { website, _time } = body;
+    const name = text(body.name);
+    const company = text(body.company);
+    const email = text(body.email, 300);
+    const phone = text(body.phone, 50);
+    const message = text(body.message, 5001);
 
-    // 2. Time-based check: Form completed in under 2.5 seconds is automated bot
+    // 1. Collect spam signals. Suspicious messages are still delivered, with a flagged subject.
+    const spamSignals: string[] = [];
+    if (website && typeof website === 'string' && website.trim().length > 0) {
+      spamSignals.push('hidden field filled');
+    }
     if (_time && typeof _time === 'number') {
       const elapsed = Date.now() - _time;
-      if (elapsed > 0 && elapsed < 2500) {
-        console.warn(`Spam bot detected via submission speed (${elapsed}ms). Discarding silently.`);
-        return NextResponse.json(
-          { success: true, message: 'Enquiry submitted successfully. We will be in touch soon!' },
-          { status: 200 }
-        );
-      }
+      if (elapsed > 0 && elapsed < 2500) spamSignals.push(`submitted in ${elapsed}ms`);
     }
 
-    // 3. Validation
+    // 2. Validation
     if (!name || !email || !message) {
       return NextResponse.json(
         { success: false, error: 'Name, email, and message are required fields.' },
@@ -98,21 +89,15 @@ export async function POST(request: Request) {
 
     // 4. Email format check
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (email.length > 254 || !emailRegex.test(email)) {
       return NextResponse.json(
         { success: false, error: 'Please provide a valid email address.' },
         { status: 400 }
       );
     }
 
-    // 4b. Block disposable email addresses
-    if (isDisposableEmail(email)) {
-      console.warn(`Disposable email blocked in contact form: ${email}`);
-      return NextResponse.json(
-        { success: true, message: 'Enquiry submitted successfully. We will be in touch soon!' },
-        { status: 200 }
-      );
-    }
+    // 4b. Flag disposable email addresses
+    if (isDisposableEmail(email)) spamSignals.push('disposable email address');
 
     // 4c. Message length checks
     if (message.trim().length < 10) {
@@ -139,14 +124,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // 5. Gibberish check: Name or Message looks like bot-generated random string
-    if (isBotGibberish(name) || isBotGibberish(message)) {
-      console.warn('Bot spam pattern detected in name/message content. Discarding silently.');
-      return NextResponse.json(
-        { success: true, message: 'Enquiry submitted successfully. We will be in touch soon!' },
-        { status: 200 }
-      );
-    }
+    // 5. Flag names or messages that look like random strings
+    if (isBotGibberish(name) || isBotGibberish(message)) spamSignals.push('random-looking text');
 
     // 6. Rate Limiting by Client IP
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
@@ -165,6 +144,8 @@ export async function POST(request: Request) {
       host: process.env.SMTP_HOST || 'smtp.gmail.com',
       port: Number(process.env.SMTP_PORT) || 587,
       secure: process.env.SMTP_SECURE === 'true',
+      connectionTimeout: 10_000,
+      socketTimeout: 15_000,
       auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
@@ -180,9 +161,9 @@ export async function POST(request: Request) {
     const mailOptions = {
       from: process.env.SMTP_USER || 'info@paraschemindia.com',
       to: 'info@paraschemindia.com',
-      replyTo: email,
-      subject: `New Contact Enquiry from ${safeName} (${safeCompany})`,
-      text: `Name: ${name}\nCompany: ${company || 'N/A'}\nEmail: ${email}\nPhone: ${phone || 'N/A'}\n\nMessage:\n${message}`,
+      replyTo: { name: '', address: email },
+      subject: `${spamSignals.length > 0 ? '[possible spam] ' : ''}New Contact Enquiry from ${name} (${company || 'Individual'})`,
+      text: `Name: ${name}\nCompany: ${company || 'N/A'}\nEmail: ${email}\nPhone: ${phone || 'N/A'}\n\nMessage:\n${message}${spamSignals.length > 0 ? `\n\nFlagged as possible spam: ${spamSignals.join(', ')}` : ''}`,
       html: `
         <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
           <div style="background-color: #0f172a; color: #ffffff; padding: 20px; text-align: center;">
@@ -222,11 +203,15 @@ export async function POST(request: Request) {
       `,
     };
 
-    if (process.env.SMTP_USER && process.env.SMTP_PASS) {
-      await transporter.sendMail(mailOptions);
-    } else {
-      console.log('SMTP credentials not configured. Email notification prepared.');
+    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+      console.error('Contact enquiry NOT sent: SMTP_USER or SMTP_PASS is not configured.');
+      return NextResponse.json(
+        { success: false, error: DELIVERY_FAILED_MESSAGE },
+        { status: 503 }
+      );
     }
+
+    await transporter.sendMail(mailOptions);
 
     return NextResponse.json(
       { success: true, message: 'Enquiry submitted successfully. We will be in touch soon!' },
@@ -235,7 +220,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('Contact API Error:', error);
     return NextResponse.json(
-      { success: false, error: 'Internal server error processing your request.' },
+      { success: false, error: DELIVERY_FAILED_MESSAGE },
       { status: 500 }
     );
   }
