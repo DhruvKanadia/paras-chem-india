@@ -1,77 +1,71 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import Brand from './Brand';
 
 interface MobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+const navLinks = [
+  { name: 'Home', href: '/' },
+  { name: 'Products', href: '/products' },
+  { name: 'Industries', href: '/industries' },
+  { name: 'Services', href: '/services' },
+  { name: 'About', href: '/about' },
+  { name: 'Principals', href: '/principals' },
+  { name: 'Contact', href: '/contact' },
+];
+
 export default function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
   const pathname = usePathname();
+  const panel = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  // While open the menu covers the page: hold the scroll and keep the keyboard inside.
+  useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflowY;
+    document.body.style.overflowY = 'hidden';
+    closeButton.current?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Tab' || !panel.current) return;
+      const stops = panel.current.querySelectorAll<HTMLElement>('a, button');
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflowY = overflow;
+      opener?.focus();
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
-  const navLinks = [
-    { name: 'Home', href: '/' },
-    { name: 'Products', href: '/products' },
-    { name: 'Industries', href: '/industries' },
-    { name: 'Services', href: '/services' },
-    { name: 'About', href: '/about' },
-    { name: 'Principals', href: '/principals' },
-    { name: 'Contact', href: '/contact' },
-  ];
-
   return (
-    <>
-      <div 
-        className="fixed inset-0 z-[100] bg-black/50 menu-overlay" 
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      
-      <div className="fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-surface-container-lowest z-[101] menu-panel flex flex-col">
-        <div className="flex justify-between items-center p-6 border-b border-border-subtle">
-          <Link href="/" className="flex items-center gap-2" onClick={onClose}>
-            <Image src="/logo.jpg" alt="Paras Chem India Logo" width={160} height={40} className="h-10 w-auto object-contain mix-blend-multiply" />
-          </Link>
-          <button onClick={onClose} aria-label="Close menu" className="text-on-surface">
-            <span className="material-symbols-outlined">close</span>
-          </button>
-        </div>
-        
-        <nav className="flex flex-col p-6 gap-1 overflow-y-auto">
-          {navLinks.map((link) => {
-            const isActive = pathname === link.href;
-            return (
-              <Link
-                key={link.name}
-                href={link.href}
-                onClick={onClose}
-                className={`block py-3 px-4 rounded text-body-md transition-colors ${
-                  isActive
-                    ? 'bg-surface-container-low text-industrial-blue font-medium'
-                    : 'text-on-surface hover:bg-surface-gray'
-                }`}
-              >
-                {link.name}
-              </Link>
-            );
-          })}
-        </nav>
-        
-        <div className="mt-auto p-6 border-t border-border-subtle">
-          <Link
-            href="/contact"
-            onClick={onClose}
-            className="block w-full bg-industrial-blue text-on-primary text-center py-3 rounded font-label-md hover:bg-blue-700 transition-colors"
-          >
-            Request a Quote
-          </Link>
-        </div>
+    <div className="sheet" role="dialog" aria-modal="true" aria-label="Menu" ref={panel}>
+      <div className="bar">
+        <Brand onClick={onClose} />
+        <button type="button" className="menu-btn" onClick={onClose} aria-label="Close menu" ref={closeButton}>Close</button>
       </div>
-    </>
+      <nav aria-label="Mobile">
+        {navLinks.map((link) => (
+          <Link key={link.name} href={link.href} onClick={onClose} aria-current={pathname === link.href ? 'page' : undefined}>
+            {link.name}
+          </Link>
+        ))}
+      </nav>
+      <Link href="/contact" onClick={onClose} className="btn btn--primary">Request a quote</Link>
+    </div>
   );
 }

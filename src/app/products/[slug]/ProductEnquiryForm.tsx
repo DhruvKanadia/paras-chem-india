@@ -1,12 +1,10 @@
 'use client';
-
 import React, { useState } from 'react';
-
+import { CONTACT_PHONE, CONTACT_PHONE_HREF } from '@/data/contact';
 interface ProductEnquiryFormProps {
   productName: string;
   productSlug: string;
 }
-
 export default function ProductEnquiryForm({ productName, productSlug }: ProductEnquiryFormProps) {
   const [formData, setFormData] = useState({
     quantity: '',
@@ -17,54 +15,51 @@ export default function ProductEnquiryForm({ productName, productSlug }: Product
   });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-
+  const [error, setError] = useState('');
   React.useEffect(() => {
     setFormData(prev => ({ ...prev, _time: Date.now() }));
   }, []);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    
+    setError('');
     try {
       const res = await fetch('/api/enquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...formData, productName, productSlug }),
       });
-      
       if (res.ok) {
         setSubmitted(true);
         setFormData({ quantity: '', company: '', email: '', website: '', _time: Date.now() });
       } else {
-        alert('Failed to submit enquiry. Please try again later.');
+        const data = await res.json().catch(() => null);
+        setError(data?.error || 'We could not send your enquiry.');
       }
-    } catch (error) {
-      console.error('Enquiry error:', error);
-      alert('An error occurred. Please try again.');
+    } catch (err) {
+      console.error('Enquiry error:', err);
+      setError('We could not reach our server. Check your connection and try again.');
     } finally {
       setSubmitting(false);
     }
   };
-
   if (submitted) {
     return (
-      <div className="bg-chemical-green/10 text-chemical-green p-4 rounded border border-chemical-green/20 flex flex-col items-center text-center">
-        <span className="material-symbols-outlined text-4xl mb-2">check_circle</span>
-        <h4 className="font-headline-md mb-2">Enquiry Sent!</h4>
-        <p className="text-body-sm">We&apos;ve received your request for {productName}. Our team will contact you shortly.</p>
+      <div className="done" role="status">
+        <h3>Enquiry sent</h3>
+        <p>We&apos;ve received your request for {productName}. Our team will contact you shortly.</p>
         <button 
           onClick={() => setSubmitted(false)}
-          className="mt-4 text-sm underline hover:no-underline"
+          type="button"
+          className="txt link"
         >
           Send another enquiry
         </button>
       </div>
     );
   }
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="form">
       {/* Honeypot field for bot protection */}
       <div style={{ display: 'none', position: 'absolute', left: '-9999px' }} aria-hidden="true">
         <label htmlFor="prod-website">Website</label>
@@ -78,9 +73,8 @@ export default function ProductEnquiryForm({ productName, productSlug }: Product
           onChange={(e) => setFormData({...formData, website: e.target.value})} 
         />
       </div>
-
       <div>
-        <label htmlFor="quantity" className="block font-label-md text-on-surface mb-1">Required Quantity</label>
+        <label htmlFor="quantity">Required quantity</label>
         <input 
           type="text" 
           id="quantity"
@@ -88,46 +82,50 @@ export default function ProductEnquiryForm({ productName, productSlug }: Product
           placeholder="e.g. 500 KG"
           value={formData.quantity}
           onChange={(e) => setFormData({...formData, quantity: e.target.value})}
-          className="w-full border border-border-subtle rounded px-3 py-2 text-body-md focus:border-industrial-blue focus:ring-1 focus:ring-industrial-blue outline-none"
         />
       </div>
       <div>
-        <label htmlFor="company" className="block font-label-md text-on-surface mb-1">Company Name</label>
+        <label htmlFor="company">Company name</label>
         <input 
           type="text" 
           id="company"
+          autoComplete="organization"
           required
           placeholder="Your Company"
           value={formData.company}
           onChange={(e) => setFormData({...formData, company: e.target.value})}
-          className="w-full border border-border-subtle rounded px-3 py-2 text-body-md focus:border-industrial-blue focus:ring-1 focus:ring-industrial-blue outline-none"
         />
       </div>
       <div>
-        <label htmlFor="email" className="block font-label-md text-on-surface mb-1">Work Email</label>
+        <label htmlFor="email">Work email</label>
         <input 
           type="email" 
           id="email"
+          autoComplete="email"
           required
           placeholder="email@company.com"
           value={formData.email}
           onChange={(e) => setFormData({...formData, email: e.target.value})}
-          className="w-full border border-border-subtle rounded px-3 py-2 text-body-md focus:border-industrial-blue focus:ring-1 focus:ring-industrial-blue outline-none"
         />
       </div>
+      {error && (
+        <div role="alert" className="alert">
+          <p>{error}</p>
+          {!error.includes(CONTACT_PHONE) && (
+            <p>
+              Or call us on <a href={CONTACT_PHONE_HREF} className="link">{CONTACT_PHONE}</a>.
+            </p>
+          )}
+        </div>
+      )}
       <button 
         type="submit" 
         disabled={submitting}
-        className="w-full bg-industrial-blue text-on-primary py-2 rounded font-medium hover:bg-blue-700 transition-colors disabled:opacity-70 flex justify-center items-center gap-2"
+        className="btn btn--primary"
       >
-        {submitting ? 'Sending...' : (
-          <>
-            Send Enquiry
-            <span className="material-symbols-outlined text-sm">send</span>
-          </>
-        )}
+        {submitting ? 'Sending...' : 'Send enquiry'}
       </button>
-      <p className="text-label-sm text-on-surface-variant text-center mt-2">
+      <p className="muted">
         By submitting, you agree to our privacy policy.
       </p>
     </form>

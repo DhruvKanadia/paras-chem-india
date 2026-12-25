@@ -103,3 +103,17 @@ export const qualityPillars = [
   { icon: "gavel", label: "Regulatory Compliance" },
   { icon: "warehouse", label: "5 HAZ-Category Warehouses" },
 ];
+
+/** Monthly off-take in MT as a number, from "~850 MT/month"; 0 when none is recorded. */
+const offtakeValue = (p: Principal) => Number(p.monthlyOfftake?.match(/\d+/)?.[0] ?? 0);
+
+/** Principals from the largest monthly off-take down, with the pieces the pages print. */
+export const principalsByVolume = principals
+  .map(p => ({
+    ...p,
+    tonnes: offtakeValue(p),
+    shortName: p.name.replace(/ \(.*\)$/, '').replace(/ (?:Limited|Ltd)$/, ''),
+    offtake: offtakeValue(p) ? `~${offtakeValue(p)} MT` : null,
+    supplies: p.description.split(/\.? (?:Authorized distributor\. )?Approx\./)[0],
+  }))
+  .sort((a, b) => offtakeValue(b) - offtakeValue(a));

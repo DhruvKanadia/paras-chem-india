@@ -2,7 +2,11 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import TopContactBar from '@/components/TopContactBar'
 import WhatsAppButton from '@/components/WhatsAppButton'
+import { industryCount } from '@/data/company'
 import './globals.css'
+import './tokens.css'
+import './base.css'
+import './site.css'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -20,13 +24,14 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@400;700&family=Radio+Canada:wght@400;500&display=swap" rel="stylesheet" />
       </head>
-      <body className="font-body-md text-body-md bg-background text-on-background antialiased min-h-screen flex flex-col">
+      <body>
+        <a className="skip" href="#main">Skip to content</a>
         <TopContactBar />
         <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <main id="main">{children}</main>
+        <Footer industryCount={industryCount} />
         <WhatsAppButton />
       </body>
     </html>

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { DELIVERY_FAILED_MESSAGE } from '@/data/contact';
 
 // In-memory rate limiter: IP -> array of submission timestamps
 const rateLimitMap = new Map<string, number[]>();
@@ -12,20 +13,19 @@ function checkRateLimit(ip: string): boolean {
   if (timestamps.length >= MAX_REQUESTS_PER_WINDOW) {
     return true;
   }
+  // Forget old visitors so the list cannot grow without limit.
+  if (rateLimitMap.size > 5000) rateLimitMap.clear();
   timestamps.push(now);
   rateLimitMap.set(ip, timestamps);
   return false;
 }
 
+// Heuristic for random strings: one long token with 5+ consonants in a row.
+// Only used to flag an enquiry, never to drop it.
 function isBotGibberish(text: string): boolean {
   if (!text) return false;
   const clean = text.trim();
-  if (clean.length >= 10 && !clean.includes(' ')) {
-    const internalCaps = (clean.slice(1).match(/[A-Z]/g) || []).length;
-    if (internalCaps >= 3) return true;
-    if (/[bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ]{5,}/.test(clean)) return true;
-  }
-  return false;
+  return clean.length >= 10 && !clean.includes(' ') && /[bcdfghjklmnpqrstvwxyz]{5,}/i.test(clean);
 }
 
 // Disposable email domain blocklist
@@ -50,32 +50,35 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#039;');
 }
 
+// Visitors can post anything, so accept only text and cap its length.
+function text(value: unknown, max = 200): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { productSlug, productName, quantity, company, email, website, _time } = body;
-
-    // 1. Honeypot check
-    if (website && typeof website === 'string' && website.trim().length > 0) {
-      console.warn('Enquiry bot trapped by honeypot.');
-      return NextResponse.json(
-        { success: true, message: 'Product enquiry submitted successfully.' },
-        { status: 200 }
-      );
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, error: 'Invalid request.' }, { status: 400 });
     }
+    const { website, _time } = body;
+    const productSlug = text(body.productSlug);
+    const productName = text(body.productName);
+    const quantity = text(body.quantity);
+    const company = text(body.company);
+    const email = text(body.email, 300);
 
-    // 2. Submission speed check
+    // 1. Collect spam signals. Suspicious enquiries are still delivered, with a flagged subject.
+    const spamSignals: string[] = [];
+    if (website && typeof website === 'string' && website.trim().length > 0) {
+      spamSignals.push('hidden field filled');
+    }
     if (_time && typeof _time === 'number') {
       const elapsed = Date.now() - _time;
-      if (elapsed > 0 && elapsed < 2000) {
-        console.warn(`Enquiry bot detected via speed (${elapsed}ms).`);
-        return NextResponse.json(
-          { success: true, message: 'Product enquiry submitted successfully.' },
-          { status: 200 }
-        );
-      }
+      if (elapsed > 0 && elapsed < 2000) spamSignals.push(`submitted in ${elapsed}ms`);
     }
 
+    // 2. Validation
     if (!quantity || !company || !email) {
       return NextResponse.json(
         { success: false, error: 'Quantity, company, and email are required fields.' },
@@ -85,30 +88,16 @@ export async function POST(request: Request) {
 
     // 3. Email regex check
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (email.length > 254 || !emailRegex.test(email)) {
       return NextResponse.json(
         { success: false, error: 'Please enter a valid email address.' },
         { status: 400 }
       );
     }
 
-    // 3b. Block disposable email addresses
-    if (isDisposableEmail(email)) {
-      console.warn(`Disposable email blocked in enquiry form: ${email}`);
-      return NextResponse.json(
-        { success: true, message: 'Product enquiry submitted successfully.' },
-        { status: 200 }
-      );
-    }
-
-    // 4. Gibberish check
-    if (isBotGibberish(company) || isBotGibberish(quantity)) {
-      console.warn('Enquiry bot detected via gibberish content.');
-      return NextResponse.json(
-        { success: true, message: 'Product enquiry submitted successfully.' },
-        { status: 200 }
-      );
-    }
+    // 4. Flag disposable email addresses and random-looking text
+    if (isDisposableEmail(email)) spamSignals.push('disposable email address');
+    if (isBotGibberish(company) || isBotGibberish(quantity)) spamSignals.push('random-looking text');
 
     // 5. Rate limit check
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
@@ -126,6 +115,8 @@ export async function POST(request: Request) {
       host: process.env.SMTP_HOST || 'smtp.gmail.com',
       port: Number(process.env.SMTP_PORT) || 587,
       secure: process.env.SMTP_SECURE === 'true',
+      connectionTimeout: 10_000,
+      socketTimeout: 15_000,
       auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
@@ -140,9 +131,9 @@ export async function POST(request: Request) {
     const mailOptions = {
       from: process.env.SMTP_USER || 'info@paraschemindia.com',
       to: 'info@paraschemindia.com',
-      replyTo: email,
-      subject: `New Product Enquiry: ${safeProduct} (${safeCompany})`,
-      text: `Product: ${productName} (${productSlug})\nQuantity: ${quantity}\nCompany: ${company}\nEmail: ${email}`,
+      replyTo: { name: '', address: email },
+      subject: `${spamSignals.length > 0 ? '[possible spam] ' : ''}New Product Enquiry: ${productName || productSlug} (${company})`,
+      text: `Product: ${productName} (${productSlug})\nQuantity: ${quantity}\nCompany: ${company}\nEmail: ${email}${spamSignals.length > 0 ? `\n\nFlagged as possible spam: ${spamSignals.join(', ')}` : ''}`,
       html: `
         <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
           <div style="background-color: #1e40af; color: #ffffff; padding: 20px; text-align: center;">
@@ -176,9 +167,15 @@ export async function POST(request: Request) {
       `,
     };
 
-    if (process.env.SMTP_USER && process.env.SMTP_PASS) {
-      await transporter.sendMail(mailOptions);
+    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+      console.error('Product enquiry NOT sent: SMTP_USER or SMTP_PASS is not configured.');
+      return NextResponse.json(
+        { success: false, error: DELIVERY_FAILED_MESSAGE },
+        { status: 503 }
+      );
     }
+
+    await transporter.sendMail(mailOptions);
 
     return NextResponse.json(
       { success: true, message: 'Product enquiry submitted successfully.' },
@@ -187,7 +184,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('Enquiry API Error:', error);
     return NextResponse.json(
-      { success: false, error: 'Internal server error processing your request.' },
+      { success: false, error: DELIVERY_FAILED_MESSAGE },
       { status: 500 }
     );
   }
